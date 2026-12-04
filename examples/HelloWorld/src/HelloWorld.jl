@@ -23,7 +23,7 @@ runaction(x::Goodbye) = println(Core.stdout, "Goodbye, $(x.name)!")
 
 function (@main)(args::Vector{String})::Cint
     obj = optparse(p, args)
-    isnothing(obj) && return 1
+    obj === OptParse.ParseFailed && return 1
 
     runaction(obj)
     return 0

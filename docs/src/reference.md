@@ -13,7 +13,7 @@ AbstractLiftedParser
 ## Entry points
 
 All three entrypoints accept a parser object or a type defined with `@parser`.
-`optparse` prints parse errors to `stderr` and returns `nothing` on failure.
+`optparse` prints parse errors to `stderr` and returns `OptParse.ParseFailed` on failure.
 `runparse` adds automatic help. `tryoptparse` returns a result container without
 printing parse errors. These behaviors do not depend on the `juliac` preference.
 
@@ -21,6 +21,7 @@ printing parse errors. These behaviors do not depend on the `juliac` preference.
 optparse
 tryoptparse
 runparse
+OptParse.Status
 partial
 valuetype
 OptParse.ParseException

@@ -28,7 +28,7 @@ OptParse.jl is a type-stable, composable CLI argument parser for Julia, designed
 ### Entrypoints (`src/entrypoints.jl` + `src/OptParse.jl`)
 
 - `tryoptparse(parser, argv)` → `Result{T, Union{E, MainError}}` (non-throwing)
-- `optparse(parser, argv)` → `T | nothing` (prints error to stderr)
+- `optparse(parser, argv)` → `T` on success or `OptParse.ParseFailed` after printing an error to stderr
 - `runparse(parser, argv; ...)` → application-level with built-in `--help` and help subcommands
 - `partial(parser)` → wraps parser for partial consumption; `tryoptparse(partial(p), argv)` returns `(value, remaining)`
 - `lift(::Type{T})` → retrieves the parser associated with an `@parser` struct type

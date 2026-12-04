@@ -57,12 +57,17 @@ corresponding parser expression. Strings before fields supply help text.
 For a command-line application, pass Julia's `ARGS` to `runparse`:
 
 ```julia
-config = runparse(Config, ARGS; progname="server")
+function (@main)(args)
+    config = runparse(Config, args; progname="server")
+    config isa OptParse.Status && return Int(config)
+    println("Server configuration: $(config.host):$(config.port)")
+    return 0
+end
 ```
 
 `runparse` adds automatic `--help` and `help` handling. With no arguments, it
-shows help by default. It returns `nothing` after displaying help or a parse
-error. Only use the returned configuration when it is not `nothing`.
+shows help by default. It returns `OptParse.HelpShown` after help or
+`OptParse.ParseFailed` after a parse error.
 
 For example, these invocations parse a configuration or show help:
 
@@ -170,8 +175,8 @@ All three entrypoints accept an `@parser` type or a parser object:
 
 | Entrypoint | Behavior |
 |------------|----------|
-| `optparse(Config, argv)` | Returns a value, or prints a parse error to `stderr` and returns `nothing`. |
-| `runparse(Config, argv; ...)` | Adds automatic help to `optparse`. Returns `nothing` after displaying help. |
+| `optparse(Config, argv)` | Returns a value, or prints a parse error to `stderr` and returns `OptParse.ParseFailed`. |
+| `runparse(Config, argv; ...)` | Adds automatic help to `optparse`. Returns an `OptParse.Status` after help or a parse error. |
 | `tryoptparse(Config, argv)` | Returns a result container with a value or a structured parse error. |
 
 Use `tryoptparse` to handle parse errors programmatically.

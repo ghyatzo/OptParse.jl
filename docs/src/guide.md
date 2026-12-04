@@ -185,8 +185,8 @@ shows help for `greet`. `runparse(cli, ["help", "greet"]; progname="demo")`
 shows the same command help.
 
 To parse defaults instead of displaying help on an empty invocation, pass
-`on_empty=String[]`. Help and parse errors go to `stderr`; both return `nothing`.
-`runparse` does not exit the process or choose an exit code.
+`on_empty=String[]`. Help and parse errors go to `stderr`. `runparse` returns
+`OptParse.HelpShown` or `OptParse.ParseFailed`, respectively, without exiting the process.
 
 For explicit control, [`generate_help`](@ref) returns help text and
 [`print_help`](@ref) writes it to an `IO`. [`helpcommand`](@ref) parses a
@@ -202,7 +202,7 @@ true
 All three entrypoints accept an `@parser` type or a parser object:
 
 - [`optparse`](@ref) returns a parsed value. On a parse error, it prints the
-  error and focused usage to `stderr`, then returns `nothing`.
+  error and focused usage to `stderr`, then returns `OptParse.ParseFailed`.
 - [`runparse`](@ref) adds automatic help to `optparse`.
 - [`tryoptparse`](@ref) returns a result container with either the value or a
   structured parse error. It does not print or throw for parse errors.

@@ -35,7 +35,7 @@ const parser = or(
 
 function @main(args::Vector{String})::Cint
     res = runparse(parser, args; progname = "app")
-    isnothing(res) && return 1
+    res isa OptParse.Status && return Cint(res)
     print_help(Core.stdout, parser, args; progname = "app")
     return 0
 end

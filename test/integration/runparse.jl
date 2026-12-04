@@ -13,38 +13,52 @@ end
 @testset "runparse help handling" begin
     p = record((verbose = switch("-v"), name = option("-n", str())))
 
-    # The --help flag prints help and returns nothing.
+    # The --help flag prints help and returns HelpShown.
     res, out = capture_stderr(() -> runparse(p, ["--help"]))
-    @test res === nothing
+    @test res === OptParse.HelpShown
     @test occursin("usage", lowercase(out))
 
     # The help subcommand behaves like the --help flag.
     res, out = capture_stderr(() -> runparse(p, ["help"]))
-    @test res === nothing
+    @test res === OptParse.HelpShown
     @test occursin("usage", lowercase(out))
 
     # Empty argv falls back to on_empty, which defaults to the help command.
     res, out = capture_stderr(() -> runparse(p, String[]))
-    @test res === nothing
+    @test res === OptParse.HelpShown
     @test occursin("usage", lowercase(out))
 
     # Custom help flags and progname are honored.
     res, out = capture_stderr(() -> runparse(p, ["-h"]; progname = "myprog", help_flags = ["-h"]))
-    @test res === nothing
+    @test res === OptParse.HelpShown
     @test occursin("myprog", out)
 
     # progname is threaded to usage output on parse errors in optparse and runparse.
     res, out = capture_stderr(() -> optparse(p, String[]; progname = "myprog"))
-    @test res === nothing
+    @test res === OptParse.ParseFailed
     @test occursin("Usage: myprog", out)
 
     res, out = capture_stderr(() -> runparse(p, ["--unknown"]; progname = "myprog"))
-    @test res === nothing
+    @test res === OptParse.ParseFailed
     @test occursin("Usage: myprog", out)
 
     res, out = capture_stderr(() -> runparse(p, ["--unknown"]; progname = "myprog", help_command = ""))
-    @test res === nothing
+    @test res === OptParse.ParseFailed
     @test occursin("Usage: myprog", out)
+end
+
+@testset "runparse status codes (#24)" begin
+    @test Int(OptParse.HelpShown) == 0
+    @test Int(OptParse.ParseFailed) == 2
+
+    port = optional(option("--port", integer()))
+    @test optparse(port, String[]) === nothing
+    @test runparse(port, String[]; help_command = "", on_empty = String[]) === nothing
+
+    parser = arg(integer())
+    for n in (0, 2)
+        @test runparse(parser, [string(n)]) === n
+    end
 end
 
 @testset "runparse parsing" begin

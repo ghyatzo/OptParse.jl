@@ -45,9 +45,11 @@ For a script named `server.jl`, use the definition above and pass Julia's `ARGS`
 to [`runparse`](@ref):
 
 ```julia
-config = runparse(Config, ARGS; progname="server")
-if config !== nothing
+function (@main)(args)
+    config = runparse(Config, args; progname="server")
+    config isa OptParse.Status && return Int(config)
     println("Server configuration: $(config.host):$(config.port)")
+    return 0
 end
 ```
 
@@ -57,8 +59,8 @@ julia server.jl --help
 ```
 
 `runparse` adds automatic `--help` and `help` handling. With no arguments, it
-shows help by default. It returns `nothing` after displaying help or a parse
-error, so the application must handle that result before using the configuration.
+shows help by default. It returns `OptParse.HelpShown` after help or
+`OptParse.ParseFailed` after a parse error.
 
 ## Quick scripts
 

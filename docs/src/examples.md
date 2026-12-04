@@ -29,7 +29,7 @@ true
 ```
 
 For application arguments, use `runparse(Config, ARGS; progname="greet")`.
-Handle `nothing` before using the returned configuration.
+Check for `OptParse.Status` before using the returned configuration.
 
 ## Shared options
 
@@ -89,8 +89,7 @@ julia> length(optparse(many(switch("-v")), ["-vvv"]))
 ## Positive and negative flags
 
 [`toggle`](@ref) distinguishes an omitted flag from an explicit positive or
-negative choice. Use a surrounding record when `nothing` also needs to be
-distinguished from a failed `optparse` call.
+negative choice. An omitted flag gives `nothing`, not `OptParse.ParseFailed`.
 
 ```jldoctest
 julia> using OptParse

@@ -455,7 +455,7 @@ const parser = record(;
 
 function @main(args::Vector{String})::Cint
     res = optparse(parser, args)
-    isnothing(res) && return 1
+    res === OptParse.ParseFailed && return 1
 
     print(Core.stdout, generate_help(parser, String[]; progname = "gitlike"))
     print(Core.stdout, generate_help(parser, ["commit"]; progname = "gitlike"))

@@ -422,7 +422,7 @@ The core pieces are:
   - `StringValError`, `IntegerValError`, `FloatValError`, etc. — value parser errors
 - `ParseException{P, E}`
   - wraps parser, argv, and `ParseError{E}` for `showerror`
-  - `optparse` prints the diagnostic to `stderr` and returns `nothing` in both modes
+  - `optparse` prints the diagnostic to `stderr` and returns `OptParse.ParseFailed` in both modes
 
 Every parser family or value parser family should define:
 

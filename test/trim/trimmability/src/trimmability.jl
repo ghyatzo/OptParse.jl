@@ -41,7 +41,7 @@ function @main(args::Vector{String})::Cint
 	parser = or(simple, greet, repeatedarg, goodbye, opt, id)
 
 	obj = optparse(parser, args)
-	isnothing(obj) && return 1
+	obj === OptParse.ParseFailed && return 1
 
 	doaction(obj)
 

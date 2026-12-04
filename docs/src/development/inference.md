@@ -33,7 +33,7 @@ Restart Julia after changing this preference. It is read when OptParse loads,
 not for each parsing call. Use `false` to restore dynamic mode.
 
 The preference changes specialization, not parse-error handling.
-`optparse` prints parse errors and returns `nothing` in both modes.
+`optparse` prints parse errors and returns `OptParse.ParseFailed` in both modes.
 
 ### Source organization
 
