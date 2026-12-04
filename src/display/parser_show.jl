@@ -244,6 +244,12 @@ Base.show(io::IO, p::ModWithDefault) = let
     show(io, p.default)
     print(io, ")")
 end
+function Base.show(io::IO, p::ModFromEnv)
+    print(io, "fromenv(", p.parser, ", ")
+    show(io, p.envvar)
+    print(io, ")")
+end
+
 Base.show(io::IO, p::ModMultiple) = let
     if p.min == 0 && p.max == typemax(Int)
         print(io, "many(")

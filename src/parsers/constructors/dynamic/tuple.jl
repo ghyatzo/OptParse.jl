@@ -103,7 +103,7 @@ function _tuple_complete_impl(@nospecialize(parsers::Tuple), @nospecialize(state
         child_state = state[i]
         child_parser = parsers[i]
 
-        result = complete(child_parser, child_state)
+        result = finish_resolution(child_parser, child_state)
         if is_error(result)
             return Result{T, E}'.Err(unwrap_error(result))
         end

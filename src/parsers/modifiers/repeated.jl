@@ -139,13 +139,24 @@ end
 
 end
 
-@autospecialize p function complete(p::ModMultiple{T, E, S}, state::S) where {T, E, S <: MultipleState}
-    IT = val_t(typeof(p.parser))
-    IE = err_t(typeof(p.parser))
+function resolve(p::ModMultiple, st::MultipleState)
+    isempty(st) && p.min > 0 && return Unresolved(ModMultipleError(MULTIPLE_TooFew, p.min, 0))
+    parser = p.parser
+    resolve_child = s -> resolve(parser, s)
+    @static if juliac
+        # Keep the vector type independent of which resolutions occur at runtime.
+        R = Base.promote_op(resolve, typeof(parser), eltype(st))
+        return Resolved(map!(resolve_child, Vector{R}(undef, length(st)), st))
+    else
+        return Resolved(map(resolve_child, st))
+    end
+end
 
+@autospecialize p function complete(p::ModMultiple{T, E}, children) where {T, E}
+    IT = val_t(typeof(p.parser))
     result = IT[]
-    for s in state
-        val = complete(p.parser, s)
+    for child in children
+        val = finish_resolution(p.parser, child)
         if is_error(val)
             return Result{T, E}'.Err(unwrap_error(val))
         end

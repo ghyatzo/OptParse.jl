@@ -53,7 +53,7 @@ The parameters mean:
   - composed upward: a constructor's `E` includes its own error plus all child errors
 - `S`
   - the parser-family-specific state type threaded through `Context{S}`
-  - this is the type consumed by `complete(p, state::S)`
+  - this is the type consumed by `resolve(p, state::S)`
 - `P`
   - parser-family-specific extra type information
   - for leaf families this is often `Nothing`
@@ -84,7 +84,7 @@ not as incidental implementation details.
 
 ## Parse Model
 
-OptParse parsing is split into two phases.
+OptParse separates token matching, state selection, and value extraction.
 
 ### `parse`
 
@@ -107,12 +107,22 @@ The result can be:
   - an integer “consumed count” used for choosing better failures
   - an error of type `E`
 
+### `resolve`
+
+Every parser supports `resolve(p, state)`. By default it returns `Resolved(state)`.
+A parser returns `Unresolved(diagnostic)` when no source supplied a state.
+An outer fallback can then select its own state. Without a fallback, the diagnostic becomes the error.
+Invalid input stays resolved, so a fallback cannot hide it.
+
+At a boundary that requires a value, call `resolve_and_complete(p, raw_state)`.
+For `Resolved(s)`, it calls `complete(p, s)`. For `Unresolved(diagnostic)`, it returns the diagnostic as an error without calling `complete`.
+
 ### `complete`
 
 The `complete` phase collapses the final parser state into the returned value:
 
 ```julia
-complete(p::SomeParser{T, E, S}, state::S)::Result{T, E}
+complete(p::SomeParser{T, E}, selected_state)::Result{T, E}
 ```
 
 Typical `complete` responsibilities:

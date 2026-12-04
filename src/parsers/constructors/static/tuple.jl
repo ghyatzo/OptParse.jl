@@ -133,7 +133,7 @@
 
 end
 
-@generated function _tuple_complete_impl(p::PTup, state::STup) where {PTup <: Tuple, STup <: Tuple}
+@generated function _tuple_complete_impl(p::PTup, state::ResolvedTupleFields{STup}) where {PTup <: Tuple, STup <: Tuple}
     Ps = PTup.parameters
     Ss = STup.parameters
     T = Tuple{map(val_t, Ps)...}
@@ -147,9 +147,12 @@ end
         result_sym = Symbol("result_", i)
         push!(
             ex.args, quote
-                child_state = state[$i]::$S
+                child_state = state.fields[$i]::$S
                 child_parser = p[$i]
-                $result_sym = complete(child_parser, child_state)
+                if child_state isa Unresolved
+                    return Result{$T, $E}'.Err(child_state.diagnostic)
+                end
+                $result_sym = complete(child_parser, child_state.state)::Result{$(val_t(Ps[i])), $(err_t(Ps[i]))}
                 is_error($result_sym) && return Result{$T, $E}'.Err(unwrap_error($result_sym))
             end
         )

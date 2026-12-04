@@ -1,4 +1,5 @@
 include("withdefault.jl")
+include("fromenv.jl")
 include("repeated.jl")
 include("help.jl")
 include("construct.jl")

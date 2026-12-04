@@ -81,6 +81,8 @@ end
     end
 end
 
-@autospecialize p function complete(p::ConstrTuple{T, E, state_t}, st::state_t) where {T, E, state_t <: Tuple}
-    return _tuple_complete_impl(p.parsers, st)::Result{T, E}
+resolve(p::ConstrTuple, st) = resolve_fields(p.parsers, st)
+
+@autospecialize p function complete(p::ConstrTuple{T, E}, fields) where {T, E}
+    return _tuple_complete_impl(p.parsers, fields)::Result{T, E}
 end

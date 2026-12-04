@@ -98,6 +98,13 @@ function parse(p::ArgGate{Bool, ArgGateError, S}, ctx::Context{S}) where {S <: G
     return InnerResult{S, ArgGateError}(innerErr(ArgGateError(GATE_NoMatch, tok, "")))
 end
 
+function resolve(p::ArgGate, st)
+    return @cases st begin
+        NotMatched => Unresolved(ArgGateError(GATE_Missing, "", _names_detail(p.names)))
+        Matched => Resolved(st)
+    end
+end
+
 function complete(p::ArgGate, st::GateState)
     @cases st begin
         NotMatched => return Result{Bool, ArgGateError}'.Err(ArgGateError(GATE_Missing, "", _names_detail(p.names)))

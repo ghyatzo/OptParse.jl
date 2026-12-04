@@ -30,7 +30,7 @@ using ExprTools: splitdef
 
 # define it here for ease of use
 splitparse(p::AbstractParser, ctx::Context) = parse(p, ctx)
-splitcomplete(p::AbstractParser, st) = complete(p, st)
+splitcomplete(p::AbstractParser, st) = OptParse.resolve_and_complete(p, st)
 function mkctx(buffer::Vector{String}, state; options_terminated::Bool = false)
     ctx = Context(; buffer, state)
     options_terminated && (ctx = with_options_terminated(ctx, true))

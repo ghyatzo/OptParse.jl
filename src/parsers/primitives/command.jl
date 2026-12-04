@@ -125,15 +125,14 @@ end
     end
 end
 
-@autospecialize p function complete(p::ArgCommand{T, E, S}, cmdst::S) where {T, E, S <: CommandState}
-
-    result = @cases cmdst begin
-        NotMatched => return Result{T, E}'.Err(ArgCommandError(COMMAND_NotMatched, "", p.names[1]))
-
-        MatchedEmpty => complete(p.parser, p.parser.initialState)
-
-        Matched(st) => complete(p.parser, st)
+function resolve(p::ArgCommand, st::CommandState)
+    childstate = @cases st begin
+        NotMatched => return Unresolved(ArgCommandError(COMMAND_NotMatched, "", p.names[1]))
+        MatchedEmpty => p.parser.initialState
+        Matched(s) => s
     end
-
-    return Result{T, E}(result)
+    return Resolved(resolve(p.parser, childstate))
 end
+
+complete(p::ArgCommand{T, E}, child) where {T, E} =
+    Result{T, E}(finish_resolution(p.parser, child))

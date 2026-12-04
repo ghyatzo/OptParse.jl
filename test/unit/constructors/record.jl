@@ -77,22 +77,15 @@ end
     @test pf.error.code == OptParse.OBJECT_UnexpectedToken
 end
 
-@testset "should handle empty arguments gracefully when required options are present" begin
-    parser = record(
-        (
-            verbose = switch("-v"),
-            port = option("-p", integer()),
-        )
-    )
+@testset "empty records defer required fields to completion" begin
+    port = option("-p", integer())
+    parser = record(; port)
+    @test occursin("Missing required option(s): (\"-p\",)", render_fail(parser, String[]))
 
-    argv = String[]
-    ctx = mkctx(argv, parser.initialState)
-    res = splitparse(parser, ctx)
-
-    @test is_error(res)
-    pf = unwrap_error(res)
-    @test pf.error isa OptParse.ConstrObjectError
-    @test pf.error.code == OptParse.OBJECT_EndOfInput
+    for child in (parser, record(; port = default(port, 80)))
+        @test isempty(parse_ok(many(child), String[]))
+        @test_parse_error many1(child) String[] OptParse.ModMultipleError OptParse.MULTIPLE_TooFew
+    end
 end
 
 @testset "handles complex records" begin

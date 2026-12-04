@@ -67,16 +67,6 @@ function _object_parse_impl(@nospecialize(parsers::NamedTuple), @nospecialize(ct
     return current_ctx, error, allconsumed, anysuccess
 end
 
-function _object_can_complete(@nospecialize(parsers::NamedTuple), @nospecialize(state::NamedTuple))
-    for field in keys(parsers)
-        child_state = getproperty(state, field)
-        child_parser = parsers[field]
-        result = complete(child_parser, child_state)
-        is_error(result) && return false
-    end
-    return true
-end
-
 function _object_complete_impl(@nospecialize(parsers::NamedTuple), @nospecialize(state::NamedTuple))
     T = NamedTuple{keys(parsers), Tuple{map(p -> val_t(typeof(p)), values(parsers))...}}
     E = reduce(joinerr, map(p -> err_t(typeof(p)), values(parsers)), init = ConstrObjectError)
@@ -85,7 +75,7 @@ function _object_complete_impl(@nospecialize(parsers::NamedTuple), @nospecialize
         child_state = getproperty(state, field)
         child_parser = parsers[field]
 
-        result = complete(child_parser, child_state)
+        result = finish_resolution(child_parser, child_state)
         if is_error(result)
             return Result{T, E}'.Err(unwrap_error(result))
         end

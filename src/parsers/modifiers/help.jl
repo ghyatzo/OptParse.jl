@@ -52,10 +52,5 @@ end
     return parse(parser, ctx)
 end
 
-@autospecialize p function complete(
-        p::ModHelp{T, E, S, P},
-        st::S
-    ) where {T, E, S, P <: AbstractParser{T, E, S}}
-    parser = p.parser::P
-    return complete(parser, st)
-end
+resolve(p::ModHelp, st) = resolve(p.parser, st)
+complete(p::ModHelp, st) = complete(p.parser, st)

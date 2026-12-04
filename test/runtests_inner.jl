@@ -81,6 +81,10 @@ end
         include("unit/modifiers/default.jl")
     end
 
+    @testset "Environment Modifier" begin
+        include("unit/modifiers/fromenv.jl")
+    end
+
     @testset "Repeated Modifier" begin
         include("unit/modifiers/repeated.jl")
     end

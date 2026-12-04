@@ -80,26 +80,6 @@
     end
 end
 
-@generated function _object_can_complete(p::NamedTuple{labels, PTup}, state::NamedTuple{labels, STup}) where {labels, PTup, STup}
-    Ps = PTup.parameters
-    Ss = STup.parameters
-
-    ex = Expr(:block)
-    for (i, field) in enumerate(labels)
-        S = Ss[i]
-        push!(
-            ex.args, quote
-                child_state = state[$(QuoteNode(field))]::$S
-                child_parser = p[$(QuoteNode(field))]
-                result = complete(child_parser, child_state)
-                is_error(result) && return false
-            end
-        )
-    end
-    push!(ex.args, :(return true))
-    return ex
-end
-
 @generated function _object_complete_impl(p::NamedTuple{labels, PTup}, state::NamedTuple{labels, STup}) where {labels, PTup, STup}
     Ps = PTup.parameters
     Ss = STup.parameters
@@ -116,7 +96,10 @@ end
             ex.args, quote
                 child_state = state[$(QuoteNode(field))]::$S
                 child_parser = p[$(QuoteNode(field))]
-                $result_sym = complete(child_parser, child_state)
+                if child_state isa Unresolved
+                    return Result{$T, $E}'.Err(child_state.diagnostic)
+                end
+                $result_sym = complete(child_parser, child_state.state)::Result{$(val_t(Ps[i])), $(err_t(Ps[i]))}
                 is_error($result_sym) && return Result{$T, $E}'.Err(unwrap_error($result_sym))
             end
         )

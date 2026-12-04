@@ -1,3 +1,62 @@
+struct Resolved{S}
+    state::S
+end
+
+struct Unresolved{E}
+    diagnostic::E
+end
+
+"""
+    resolve(parser, state)
+
+Select the state for completion. The default method keeps the supplied state.
+Return `Unresolved(diagnostic)` only when an outer parser may supply a fallback.
+Invalid input is resolved: completion must report its error.
+"""
+resolve(::AbstractParser, st) = Resolved(st)
+
+@inline resolve_and_complete(p, st) = finish_resolution(p, resolve(p, st))
+
+@inline function finish_resolution(p::AbstractParser{T, E}, r) where {T, E}
+    r isa Unresolved && return Result{T, E}'.Err(r.diagnostic)
+    return complete(p, r.state)::Result{T, E}
+end
+
+@static if juliac
+    struct ResolvedTupleFields{T <: Tuple}
+        fields::T
+    end
+
+    @generated function resolve_fields(parsers::P, state::S) where {P, S}
+        n = fieldcount(P)
+        slots = [gensym(:field) for _ in 1:n]
+        types = [:(Base.promote_op(resolve, $(fieldtype(P, i)), $(fieldtype(S, i)))) for i in 1:n]
+        tuple_type = :(Tuple{$(types...)})
+        fields_type = P <: NamedTuple ? :(NamedTuple{$(QuoteNode(fieldnames(P))), $tuple_type}) : :(ResolvedTupleFields{$tuple_type})
+        payload = :($fields_type(($(slots...),)))
+
+        body = Expr(:block)
+        for i in 1:n
+            push!(body.args, :($(slots[i]) = resolve(parsers[$i], state[$i])))
+        end
+        if n > 0
+            absent = reduce((a, b) -> :($a && $b), [:($slot isa Unresolved) for slot in slots])
+            push!(body.args, :($absent && return $(slots[1])))
+        end
+        # The wrapper type describes every outcome, not the current combination of field values.
+        push!(body.args, :(return Resolved{$fields_type}($payload)))
+        return body
+    end
+else
+    function resolve_fields(parsers, state)
+        fields = map(resolve, parsers, state)
+        if !isempty(fields) && all(field -> field isa Unresolved, fields)
+            return first(fields)
+        end
+        return Resolved(fields)
+    end
+end
+
 struct OverlayContext
     info::HelpInfo
 end
@@ -21,7 +80,8 @@ descend_child(ctx::OverlayContext) =
 #
 # AbstractParser subtypes must implement:
 #   parse(p, ctx::Context{S}) → InnerResult{S}
-#   complete(p, state::S) → Result{T, E}
+#   resolve(p, state::S) → Resolved or Unresolved (identity selection by default)
+#   complete(p, selected_state) → Result{T, E}
 #   usage(p) → UsageNode
 #   helpentries(p, rt::OverlayContext) → Vector{HelpEntry}
 #   focused_helpdoc(p, ctx::Context, prefix::Vector{String}, rt::OverlayContext) → HelpDoc
@@ -38,7 +98,7 @@ descend_child(ctx::OverlayContext) =
 
 Check that a parser correctly implements the `AbstractParser` interface.
 
-Verifies that the concrete type has methods for `parse`, `complete`, `usage`,
+Verifies that the concrete type has methods for `parse`, `resolve`, `complete`, `usage`,
 `helpentries`, and `focused_helpdoc` with the expected signatures.
 
 Throws an error listing any missing methods.
@@ -50,8 +110,10 @@ function validate(p::AbstractParser)
 
     hasmethod(parse, Tuple{P, Context{S}}) ||
         push!(missing_methods, "parse(::$P, ::Context{$S})")
-    hasmethod(complete, Tuple{P, S}) ||
-        push!(missing_methods, "complete(::$P, ::$S)")
+    hasmethod(resolve, Tuple{P, S}) ||
+        push!(missing_methods, "resolve(::$P, ::$S)")
+    isempty(methods(complete, Tuple{P, Any})) &&
+        push!(missing_methods, "complete(::$P, selected_state)")
     hasmethod(usage, Tuple{P}) ||
         push!(missing_methods, "usage(::$P)")
     hasmethod(helpentries, Tuple{P, OverlayContext}) ||
@@ -138,6 +200,23 @@ function default end
 
 default(p::AbstractParser, value) = ModWithDefault(p, value)
 default(value) = (p::AbstractParser) -> default(p, value)
+
+"""
+    fromenv(parser, envvar)
+    fromenv(envvar)
+
+Use the environment variable `envvar` when an option or positional argument
+is absent from the command line. The same value parser validates both sources.
+An unset variable or an invalid value is a parse error. A supplied command-line
+value takes precedence, even when it is invalid.
+
+For example, `option("-t", integer()) |> fromenv("TEST")`.
+"""
+function fromenv end
+
+# An environment fallback parses one value token (#26).
+fromenv(p::Union{ArgOption, ArgArgument}, envvar::AbstractString) = ModFromEnv(p, envvar)
+fromenv(envvar::AbstractString) = p -> fromenv(p, envvar)
 
 ## Optional
 

@@ -102,21 +102,24 @@ end
 
 end
 
-@autospecialize p function complete(
-        p::ModWithDefault{T, E, WithDefaultState{S}, P},
-        st::WithDefaultState{S}
-    ) where {T, E, S, P <: AbstractParser{<:Any, <:Any, S}}
+struct UseDefault end
 
-    childstate = @cases st begin
-        NotMatched => return Result{T, E}'.Ok(p.default)
-        Matched(childstate) => childstate
-    end
-
-    result = complete(p.parser, childstate)
-    if is_error(result)
-        return Result{T, E}'.Err(unwrap_error(result))
-    end
-
-    # Rewrap as the widened output type of the modifier.
-    return Result{T, E}'.Ok(unwrap(result))
+struct UseChild{S}
+    state::S
 end
+
+function resolve(p::ModWithDefault, st::WithDefaultState)
+    childstate = @cases st begin
+        NotMatched => p.parser.initialState
+        Matched(s) => s
+    end
+    child = resolve(p.parser, childstate)
+    return child isa Unresolved ? Resolved(UseDefault()) : Resolved(UseChild(child.state))
+end
+
+
+complete(p::ModWithDefault{T, E}, ::UseDefault) where {T, E} =
+    Result{T, E}'.Ok(p.default)
+
+complete(p::ModWithDefault{T, E}, child::UseChild) where {T, E} =
+    Result{T, E}(complete(p.parser, child.state))

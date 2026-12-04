@@ -114,15 +114,17 @@ end
         return InnerResult{S, E}(innerOk(outctx, mergedcons))
     end
 
-    if hasnone(ctx) && _object_can_complete(p.parsers, state(ctx))
-        return InnerResult{S, E}(innerOk(ctx, consumed_empty(ctx)))
+    if hasnone(ctx)
+        return InnerResult{S, E}(innerOk(ctx, consumed_empty(ctx); counts_as_match = false))
     end
 
     return InnerResult{S, E}'.innerErr(error)
 end
 
-@autospecialize p function complete(p::ConstrObject{T, E}, st::ObjectState) where {T, E}
-    return _object_complete_impl(p.parsers, st)::Result{T, E}
+resolve(p::ConstrObject, st) = resolve_fields(p.parsers, st)
+
+@autospecialize p function complete(p::ConstrObject{T, E}, fields) where {T, E}
+    return _object_complete_impl(p.parsers, fields)::Result{T, E}
 end
 
 

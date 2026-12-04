@@ -151,6 +151,14 @@ function parse(p::ArgOption{T, E, S}, ctx::Context{S}) where {T, E, IE <: E, S <
     return InnerResult{S, E}(innerErr(ArgOptionError(OPTION_NoMatch, tok, "")))
 end
 
+function resolve(p::ArgOption, st)
+    return @cases st begin
+        NotMatched => Unresolved(ArgOptionError(OPTION_Missing, "", _names_detail(p.names)))
+        Matched(_) => Resolved(st)
+        Invalid(_) => Resolved(st)
+    end
+end
+
 function complete(p::ArgOption{T, E, S}, st::S) where {T, E, IE <: E, S <: OptionState{T, IE}}
     @cases st begin
         NotMatched => return Result{T, E}'.Err(ArgOptionError(OPTION_Missing, "", _names_detail(p.names)))

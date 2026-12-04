@@ -26,7 +26,15 @@
 
     res = splitparse(obj, ctx)
     succ = unwrap(res)
-    @test_opt complete((obj), res_nextstate(succ))
+    @test_opt OptParse.resolve_and_complete(obj, res_nextstate(succ))
+end
+
+@testset "Sequence with fallback sources infers" begin
+    parser = sequence(
+        option("--x", integer()) |> fromenv("OPTPARSE_TEST_X") |> default(20),
+        switch("--verbose"),
+    )
+    @test_opt target_modules=(OptParse,) OptParse.resolve_and_complete(parser, parser.initialState)
 end
 
 @testset "Or optparse infers" begin

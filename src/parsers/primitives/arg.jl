@@ -126,6 +126,14 @@ function parse(
 
 end
 
+function resolve(p::ArgArgument, st)
+    return @cases st begin
+        NotMatched => Unresolved(ArgArgumentError(ARGUMENT_TooFew, "", metavar(p.valparser)))
+        Matched(_) => Resolved(st)
+        Invalid(_) => Resolved(st)
+    end
+end
+
 function complete(
     p::ArgArgument{T, E, S}, st::S
 ) where {T, E, IE <: E, S <: ArgumentState{T, IE}}

@@ -186,6 +186,16 @@ end
     @test err.code == OptParse.INTEGER_BelowMin
 end
 
+@testset "default resolves the entire record" begin
+    fields = record((; x = option("--x", integer()), y = option("--y", integer())))
+    fallback = (x = 10, y = 20)
+    p = default(fields, fallback)
+    @test parse_ok(p, String[]) == fallback
+    @test parse_ok(p, ["--x", "1", "--y", "2"]) == (x = 1, y = 2)
+    @test parse_fail(p, ["--x", "1"]) isa OptParse.ArgOptionError
+    @test parse_fail(p, ["--x", "bad"]) isa OptParse.IntegerValError
+end
+
 @testset "should handle istate transitions correctly" begin
     baseParser = option(("-n", "--name"), str())
     defaultParser = default(baseParser, "anonymous")

@@ -38,6 +38,7 @@ export
     isodate,
     isodatetime,
     default,
+    fromenv,
     file,
     flag,
     flt,

@@ -1,4 +1,31 @@
 # Static (juliac/trim) path for or parser internals.
+
+struct ResolvedOrBranch{P, R}
+    parser::P
+    child::R
+end
+
+@wrapped struct SelectedOrBranch{U}
+    union::U
+end
+
+@generated function _resolve_static_branch(parsers::Ps, branch::OrBranchState{I}) where {Ps, I}
+    branches = [:(ResolvedOrBranch{$P, Base.promote_op(resolve, $P, $(state_t(P)))}) for P in fieldtypes(Ps)]
+    return quote
+        parser = parsers[$I]
+        child = resolve(parser, res_nextstate(branch.success))
+        selected = $(branches[I])(parser, child)
+        return Resolved(SelectedOrBranch{Union{$(branches...)}}(selected))
+    end
+end
+
+function _complete_branch(branch::ResolvedOrBranch, ::ConstrOr{T, E}) where {T, E}
+    return Result{T, E}(finish_resolution(branch.parser, branch.child))
+end
+
+function complete(p::ConstrOr, selected::SelectedOrBranch)
+    return @unionsplit _complete_branch(selected, p)
+end
 # Uses @generated function for fully unrolled, type-stable branch search.
 
 @generated function _or_parse_impl(

@@ -159,11 +159,11 @@ end
 @inline @autospecialize p ctx parse(p::ModConstructExact{T, E, S, P}, ctx::Context{S}) where {T, E, S, P <: AbstractParser{<:Any, <:Any, S}} =
     InnerResult{S, E}(parse(p.parser, ctx))
 
-@autospecialize p function complete(
-        p::ModConstruct{T, E, S, P},
-        st::S
-    ) where {T, E, S, P <: AbstractParser{<:Any, <:Any, S}}
+resolve(p::ModConstruct, st) = resolve(p.parser, st)
 
+@autospecialize p function complete(
+        p::ModConstruct{T, E}, st
+    ) where {T, E}
     child_res = complete(p.parser, st)
     if is_error(child_res)
         return Result{T, E}'.Err(unwrap_error(child_res))
@@ -184,11 +184,11 @@ end
     end
 end
 
-@autospecialize p function complete(
-        p::ModConstructExact{T, E, S, P},
-        st::S
-    ) where {T, E, S, P <: AbstractParser{<:Any, <:Any, S}}
+resolve(p::ModConstructExact, st) = resolve(p.parser, st)
 
+@autospecialize p function complete(
+        p::ModConstructExact{T, E}, st
+    ) where {T, E}
     child_res = complete(p.parser, st)
     if is_error(child_res)
         return Result{T, E}'.Err(unwrap_error(child_res))

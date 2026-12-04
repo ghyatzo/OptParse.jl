@@ -200,28 +200,25 @@ end
 end
 
 
-@autospecialize p orstate function complete(p::ConstrOr{T, E}, orstate::OrState{U}) where {T, E, U}
-    selected = @cases orstate begin
-        NotMatched => return Result{T, E}'.Err(ConstrOrError(OR_NoMatch, "", ""))
+function resolve(p::ConstrOr, st::OrState)
+    selected = @cases st begin
+        NotMatched => return Unresolved(ConstrOrError(OR_NoMatch, "", ""))
         Selected(branch) => branch
     end
     return @static if juliac
-        @unionsplit _complete(p, selected)::Result{T, E}
+        @unionsplit _resolve_static_branch(p.parsers, selected)
     else
-        _complete(p, unwrapunion(selected))
+        _resolve_branch(p, unwrapunion(selected))
     end
 end
 
+function _resolve_branch(p::ConstrOr, branch::OrBranchState{I}) where {I}
+    parser = p.parsers[I]
+    child = resolve(parser, res_nextstate(branch.success))
+    return Resolved((parser, child))
+end
 
-@autospecialize p function _complete(
-        p::ConstrOr{T, E, <:OrState{U}},
-        selected::OrBranchState{I, S}
-    ) where {T, E, I, S, U}
-
-    child_result = complete(p.parsers[I], res_nextstate(selected.success))
-    if is_error(child_result)
-        return Result{T, E}'.Err(unwrap_error(child_result))
-    end
-
-    return Result{T, E}'.Ok(unwrap(child_result))
+function complete(p::ConstrOr{T, E}, selected::Tuple) where {T, E}
+    parser, child = selected
+    return Result{T, E}(finish_resolution(parser, child))
 end
