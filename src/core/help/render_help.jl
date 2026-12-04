@@ -61,10 +61,13 @@ end
 
 @inline function _help_annotation(entry::HelpEntry)
     usage = entry.usage
-    parts = String[]
-    _usage_is_optional(usage) || push!(parts, "required")
-    append!(parts, usage.annotations)
     base = _help_base_usage(usage)
+    parts = String[]
+    # A command row does not indicate whether other commands are alternatives (#28).
+    if base.kind != USAGE_Command && !_usage_is_optional(usage)
+        push!(parts, "required")
+    end
+    append!(parts, usage.annotations)
     base === usage || append!(parts, base.annotations)
     return join(parts, "  ")
 end

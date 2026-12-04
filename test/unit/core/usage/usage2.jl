@@ -303,6 +303,19 @@ end
     @test_opt OptParse.usage(parser)
 end
 
+@testset "should omit required labels from command alternatives" begin
+    parser = record(;
+        action = or(command("add", arg(str("FILE"))), command("remove", arg(str("FILE")))),
+        config = option("--config", str("FILE")),
+        verbose = flag("--verbose"),
+    )
+
+    help = OptParse.generate_help(parser, String[]; progname = "prog")
+    @test occursin("\n   add\n", help)
+    @test occursin("\n   remove\n", help)
+    @test occursin(r"--config <FILE> +required", help)
+end
+
 @testset "should focus usage on selected nested commands" begin
     parser = record(
         (;
