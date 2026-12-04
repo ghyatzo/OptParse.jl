@@ -44,7 +44,7 @@ end
 
 @testset "ListVal with choice and nested list" begin
     ch_list = list(choice(["fast", "safe"]), 2)
-    @test (@? ch_list("fast,safe")) == ("FAST", "SAFE")
+    @test (@? ch_list("FAST,sAfE")) == ("fast", "safe")
 
     nested = list(list(integer(), 2; separator = ':'), 2)
     @test (@? nested("1:2,3:4")) === ((1, 2), (3, 4))

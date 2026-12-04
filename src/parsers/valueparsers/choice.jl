@@ -25,7 +25,7 @@ struct ChoiceVal{T} <: AbstractValueParser{T, ChoiceValError}
 
     ChoiceVal(values::Vector{String}; metavar = "CHOICE", case_insensitive = true) = let
         normvals = case_insensitive ? map(uppercase, values) : values
-        new{String}(metavar, case_insensitive, normvals, normvals)
+        new{String}(metavar, case_insensitive, normvals, values)
     end
 
     ChoiceVal(enumtype::Type{<:Enum}; metavar = "CHOICE", case_insensitive = true) = let

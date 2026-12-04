@@ -11,7 +11,7 @@ end
 @testset "Choice" begin
     ch = choice(["HELLO", "WoRlD"], metavar = "TEST", case_insensitive = true)
     @test (@? ch("HELLO")) == "HELLO"
-    @test (@? ch("world")) == "WORLD"
+    @test (@? ch("world")) == "WoRlD"
     @test is_error(ch("!!!"))
 
     @test_opt ch("world")
@@ -20,7 +20,7 @@ end
 @testset "Choice with positional metavar" begin
     ch = choice("TEST", ["HELLO", "WoRlD"], case_insensitive = true)
     @test metavar(ch) == "TEST"
-    @test (@? ch("world")) == "WORLD"
+    @test (@? ch("world")) == "WoRlD"
 end
 
 @testset "Choice enum" begin

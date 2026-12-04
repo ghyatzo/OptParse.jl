@@ -33,6 +33,36 @@ output = option("-o", path("OUTPUT"))
 workdir = option("-C", directory("DIR"))
 ```
 
+### `optparse` and `runparse` no longer return `nothing` on failure or help request
+[`optparse`](@ref) and [`runparse`](@ref) no longer return `nothing` on parse failure or an explicit help request. Instead they now return an `OptParse.Status` enum with two values:
+- `ParseFailure=2`
+- `HelpShown=0`
+
+This allows a caller to differentiate between the two. The two variants have an integer value that
+corresponds to the correct return code for a CLI.
+
+Before:
+```julia
+function @main(ARGS)
+    ret = runparse(parser, ARGS)
+    isnothing(ret) && return 1
+
+    do_action(ret)
+    return 0
+end
+```
+
+After:
+```julia
+function @main(ARGS)
+    ret = runparse(parser, ARGS)
+    ret isa OptParse.Status && return Int(ret)
+
+    do_action(ret)
+    return 0
+end
+```
+
 ## 0.4.x
 
 These changes alter the `@parser` macro syntax, the `str` value parser default,

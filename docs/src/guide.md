@@ -40,12 +40,12 @@ julia> using OptParse
 
 julia> mode = option("--mode", choice("MODE", ["fast", "safe"]));
 
-julia> optparse(mode, ["--mode", "safe"])
-"SAFE"
+julia> optparse(mode, ["--mode", "SAFE"])
+"safe"
 ```
 
-String choices are case-insensitive by default and return uppercase strings.
-Pass `case_insensitive=false` to preserve the listed spelling and require exact case.
+String choices return the listed spelling. Matching is case-insensitive by default.
+With `case_insensitive=false`, the input must match the exact case of the choice.
 Enum choices return enum values instead of strings.
 
 ## Defaults, optional fields, and repetition

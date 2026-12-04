@@ -105,9 +105,9 @@ str(meta::AbstractString; kw...) = StringVal{String}(; metavar = String(meta), k
 Enumerated-choice value parser.
 
 Parses one value from a fixed set of accepted strings, or from the string names of
-an enum type. Matching is case-insensitive by default. String choices return
-uppercase strings in this mode; enum choices return the corresponding enum value.
-Use `case_insensitive=false` to preserve listed string spelling and require exact case.
+an enum type. Matching is case-insensitive by default. With
+`case_insensitive=false`, the input must match the exact case of the choice.
+String choices return the listed spelling. Enum choices return the corresponding enum value.
 
 # Keywords
 - `case_insensitive::Bool = true`: whether matching should ignore case
@@ -120,7 +120,7 @@ julia> using OptParse
 julia> mode = choice("MODE", ["debug", "release"]);
 
 julia> optparse(arg(mode), ["DEBUG"])
-"DEBUG"
+"debug"
 
 julia> @enum LogLevel info warn error
 
