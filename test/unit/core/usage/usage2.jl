@@ -303,6 +303,16 @@ end
     @test_opt OptParse.usage(parser)
 end
 
+@testset "should show record options before the nested command they precede" begin
+    parser = record(;
+        verbose = flag("--verbose"),
+        action = command("cmd", command("subcmd", record(; force = flag("--force")))),
+    )
+
+    help = OptParse.generate_help(parser, String[]; progname = "prog")
+    @test occursin("Usage: prog [OPTIONS] cmd subcmd [OPTIONS]\n", help)
+end
+
 @testset "should omit required labels from command alternatives" begin
     parser = record(;
         action = or(command("add", arg(str("FILE"))), command("remove", arg(str("FILE")))),
@@ -311,6 +321,7 @@ end
     )
 
     help = OptParse.generate_help(parser, String[]; progname = "prog")
+    @test occursin("Usage: prog [OPTIONS] <COMMAND> [ARGS...]", help)
     @test occursin("\n   add\n", help)
     @test occursin("\n   remove\n", help)
     @test occursin(r"--config <FILE> +required", help)

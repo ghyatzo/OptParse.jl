@@ -210,27 +210,30 @@ function _render_usage_object_compact(
     iszero(nsegments) && return nothing
 
     curr_state = state
-    wrote_optional_options = false
+    options_pending = any(
+        node -> !_usage_renders_empty(node) && _usage_should_collapse_optional_option(node),
+        nodes,
+    )
     for node in nodes
         _usage_renders_empty(node) && continue
 
-        if _usage_should_collapse_optional_option(node)
-            wrote_optional_options && continue
-
+        collapse_option = _usage_should_collapse_optional_option(node)
+        # Keep the record's [OPTIONS] outside the nested command's synopsis (#22).
+        if options_pending && (
+                collapse_option || node.kind == USAGE_Command ||
+                    (node.kind == USAGE_Alternative && _all_visible_are_commands(node.children))
+            )
             if nsegments == 1
                 print(io, "[OPTIONS]")
                 return nothing
             end
 
-            # Compact record rendering coalesces any number of optional option-like
-            # entries into a single `[OPTIONS]` segment.
-
             print(io, "[OPTIONS] ")
             curr_state = _usage_continue_with(curr_state, "[OPTIONS] ")
             nsegments -= 1
-            wrote_optional_options = true
-            continue
+            options_pending = false
         end
+        collapse_option && continue
 
         if nsegments == 1
             _render_usage(io, node, style, curr_state)
