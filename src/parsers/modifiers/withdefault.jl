@@ -108,13 +108,22 @@ struct UseChild{S}
     state::S
 end
 
+resolution_t(::Type{<:ModWithDefault{T, E, S, P}}) where {T, E, S, P} =
+    Result{Union{UseDefault, UseChild{resolved_state_t(resolution_t(P))}}, SumTypes.Uninit}
+
 function resolve(p::ModWithDefault, st::WithDefaultState)
     childstate = @cases st begin
         NotMatched => p.parser.initialState
         Matched(s) => s
     end
     child = resolve(p.parser, childstate)
-    return child isa Unresolved ? Resolved(UseDefault()) : Resolved(UseChild(child.state))
+    is_error(child) && return Ok(UseDefault())
+    return @static if juliac
+        S = resolved_state_t(resolution_t(typeof(p.parser)))
+        Ok(UseChild{S}(unwrap(child)))
+    else
+        Ok(UseChild(unwrap(child)))
+    end
 end
 
 

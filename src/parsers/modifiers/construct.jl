@@ -159,6 +159,8 @@ end
 @inline @autospecialize p ctx parse(p::ModConstructExact{T, E, S, P}, ctx::Context{S}) where {T, E, S, P <: AbstractParser{<:Any, <:Any, S}} =
     InnerResult{S, E}(parse(p.parser, ctx))
 
+resolution_t(::Type{<:ModConstruct{T, E, S, P}}) where {T, E, S, P} = resolution_t(P)
+
 resolve(p::ModConstruct, st) = resolve(p.parser, st)
 
 @autospecialize p function complete(
@@ -183,6 +185,8 @@ resolve(p::ModConstruct, st) = resolve(p.parser, st)
         end
     end
 end
+
+resolution_t(::Type{<:ModConstructExact{T, E, S, P}}) where {T, E, S, P} = resolution_t(P)
 
 resolve(p::ModConstructExact, st) = resolve(p.parser, st)
 

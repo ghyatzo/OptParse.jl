@@ -80,16 +80,20 @@ struct EnvironmentInput
     value::String
 end
 
+resolution_t(::Type{<:ModFromEnv{T, E, S, P}}) where {T, E, S, P} =
+    Result{Union{state_t(P), EnvironmentInput}, ModFromEnvError}
+
 function resolve(p::ModFromEnv, st::FromEnvState)
     childstate = @cases st begin
         Matched(s) => s
         NotMatched => p.parser.initialState
     end
+    R = resolution_t(typeof(p))
     child = resolve(p.parser, childstate)
-    child isa Resolved && return child
+    !is_error(child) && return R'.Ok(unwrap(child))
 
     value = get(ENV, p.envvar, nothing)
-    return isnothing(value) ? Unresolved(ModFromEnvError(p.envvar, nothing)) : Resolved(EnvironmentInput(value))
+    return isnothing(value) ? R'.Err(ModFromEnvError(p.envvar, nothing)) : R'.Ok(EnvironmentInput(value))
 end
 
 

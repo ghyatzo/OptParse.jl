@@ -96,10 +96,10 @@ end
             ex.args, quote
                 child_state = state[$(QuoteNode(field))]::$S
                 child_parser = p[$(QuoteNode(field))]
-                if child_state isa Unresolved
-                    return Result{$T, $E}'.Err(child_state.diagnostic)
+                if is_error(child_state)
+                    return Result{$T, $E}'.Err(unwrap_error(child_state))
                 end
-                $result_sym = complete(child_parser, child_state.state)::Result{$(val_t(Ps[i])), $(err_t(Ps[i]))}
+                $result_sym = complete(child_parser, unwrap(child_state))::Result{$(val_t(Ps[i])), $(err_t(Ps[i]))}
                 is_error($result_sym) && return Result{$T, $E}'.Err(unwrap_error($result_sym))
             end
         )

@@ -121,7 +121,13 @@ end
     return InnerResult{S, E}'.innerErr(error)
 end
 
-resolve(p::ConstrObject, st) = resolve_fields(p.parsers, st)
+@static if juliac
+    resolution_t(::Type{<:ConstrObject{T, E, S, P}}) where {T, E, S, P} =
+        Result{_resolved_fields_t(P), E}
+end
+
+
+resolve(p::ConstrObject, st) = resolve_fields(p.parsers, st, err_t(p))
 
 @autospecialize p function complete(p::ConstrObject{T, E}, fields) where {T, E}
     return _object_complete_impl(p.parsers, fields)::Result{T, E}

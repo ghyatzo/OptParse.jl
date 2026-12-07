@@ -52,5 +52,8 @@ end
     return parse(parser, ctx)
 end
 
+resolution_t(::Type{<:ModHelp{T, E, S, P}}) where {T, E, S, P} = resolution_t(P)
+
+
 resolve(p::ModHelp, st) = resolve(p.parser, st)
 complete(p::ModHelp, st) = complete(p.parser, st)

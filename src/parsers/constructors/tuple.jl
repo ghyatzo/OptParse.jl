@@ -81,7 +81,13 @@ end
     end
 end
 
-resolve(p::ConstrTuple, st) = resolve_fields(p.parsers, st)
+@static if juliac
+    resolution_t(::Type{<:ConstrTuple{T, E, S, P}}) where {T, E, S, P} =
+        Result{_resolved_fields_t(P), E}
+end
+
+
+resolve(p::ConstrTuple, st) = resolve_fields(p.parsers, st, err_t(p))
 
 @autospecialize p function complete(p::ConstrTuple{T, E}, fields) where {T, E}
     return _tuple_complete_impl(p.parsers, fields)::Result{T, E}

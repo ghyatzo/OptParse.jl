@@ -125,13 +125,21 @@ end
     end
 end
 
+resolution_t(::Type{<:ArgCommand{T, E, S, P}}) where {T, E, S, P} =
+    Result{resolution_t(P), ArgCommandError}
+
 function resolve(p::ArgCommand, st::CommandState)
     childstate = @cases st begin
-        NotMatched => return Unresolved(ArgCommandError(COMMAND_NotMatched, "", p.names[1]))
+        NotMatched => return Err(ArgCommandError(COMMAND_NotMatched, "", p.names[1]))
         MatchedEmpty => p.parser.initialState
         Matched(s) => s
     end
-    return Resolved(resolve(p.parser, childstate))
+    child = resolve(p.parser, childstate)
+    return @static if juliac
+        Ok(convert(resolution_t(typeof(p.parser)), child))
+    else
+        Ok(child)
+    end
 end
 
 complete(p::ArgCommand{T, E}, child) where {T, E} =

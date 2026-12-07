@@ -40,7 +40,7 @@ let key = "OPTPARSE_TEST_FROMENV"
         OptParse.resolve(fallback, fallback.initialState)
     end
     Base.withenv(key => "changed") do
-        @test unwrap(OptParse.complete(fallback, selected.state)) == 9
+        @test unwrap(OptParse.complete(fallback, unwrap(selected))) == 9
     end
 
     Base.withenv(key => "7") do

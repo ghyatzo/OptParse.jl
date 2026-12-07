@@ -1,25 +1,21 @@
-struct Resolved{S}
-    state::S
-end
-
-struct Unresolved{E}
-    diagnostic::E
-end
-
 """
     resolve(parser, state)
 
 Select the state for completion. The default method keeps the supplied state.
-Return `Unresolved(diagnostic)` only when an outer parser may supply a fallback.
+Return `Err(diagnostic)` only when an outer parser may supply a fallback.
 Invalid input is resolved: completion must report its error.
 """
-resolve(::AbstractParser, st) = Resolved(st)
+resolve(::AbstractParser, st) = Ok(st)
+
+# Static composition stores each outcome in this declared Result type.
+resolution_t(::Type{P}) where {P <: AbstractParser} = Result{state_t(P), SumTypes.Uninit}
+resolved_state_t(::Type{Result{S, D}}) where {S, D} = S
 
 @inline resolve_and_complete(p, st) = finish_resolution(p, resolve(p, st))
 
 @inline function finish_resolution(p::AbstractParser{T, E}, r) where {T, E}
-    r isa Unresolved && return Result{T, E}'.Err(r.diagnostic)
-    return complete(p, r.state)::Result{T, E}
+    is_error(r) && return Result{T, E}'.Err(unwrap_error(r))
+    return complete(p, unwrap(r))::Result{T, E}
 end
 
 @static if juliac
@@ -27,33 +23,38 @@ end
         fields::T
     end
 
-    @generated function resolve_fields(parsers::P, state::S) where {P, S}
+    @generated function _resolved_fields_t(::Type{P}) where {P}
+        types = [:(resolution_t($child)) for child in fieldtypes(P)]
+        tuple_type = :(Tuple{$(types...)})
+        return P <: NamedTuple ? :(NamedTuple{$(QuoteNode(fieldnames(P))), $tuple_type}) : :(ResolvedTupleFields{$tuple_type})
+    end
+
+    @generated function resolve_fields(parsers::P, state, ::Type{E}) where {P, E}
         n = fieldcount(P)
         slots = [gensym(:field) for _ in 1:n]
-        types = [:(Base.promote_op(resolve, $(fieldtype(P, i)), $(fieldtype(S, i)))) for i in 1:n]
-        tuple_type = :(Tuple{$(types...)})
-        fields_type = P <: NamedTuple ? :(NamedTuple{$(QuoteNode(fieldnames(P))), $tuple_type}) : :(ResolvedTupleFields{$tuple_type})
+        fields_type = :(_resolved_fields_t($P))
+        result_type = :(Result{$fields_type, $E})
         payload = :($fields_type(($(slots...),)))
 
         body = Expr(:block)
         for i in 1:n
-            push!(body.args, :($(slots[i]) = resolve(parsers[$i], state[$i])))
+            child_type = fieldtype(P, i)
+            push!(body.args, :($(slots[i]) = convert(resolution_t($child_type), resolve(parsers[$i], state[$i]))))
         end
         if n > 0
-            absent = reduce((a, b) -> :($a && $b), [:($slot isa Unresolved) for slot in slots])
-            push!(body.args, :($absent && return $(slots[1])))
+            absent = reduce((a, b) -> :($a && $b), [:(is_error($slot)) for slot in slots])
+            push!(body.args, :($absent && return $result_type'.Err(unwrap_error($(slots[1])))))
         end
-        # The wrapper type describes every outcome, not the current combination of field values.
-        push!(body.args, :(return Resolved{$fields_type}($payload)))
+        push!(body.args, :(return $result_type'.Ok($payload)))
         return body
     end
 else
-    function resolve_fields(parsers, state)
+    function resolve_fields(parsers, state, ::Type)
         fields = map(resolve, parsers, state)
-        if !isempty(fields) && all(field -> field isa Unresolved, fields)
-            return first(fields)
+        if !isempty(fields) && all(is_error, fields)
+            return Err(unwrap_error(first(fields)))
         end
-        return Resolved(fields)
+        return Ok(fields)
     end
 end
 
@@ -80,7 +81,7 @@ descend_child(ctx::OverlayContext) =
 #
 # AbstractParser subtypes must implement:
 #   parse(p, ctx::Context{S}) → InnerResult{S}
-#   resolve(p, state::S) → Resolved or Unresolved (identity selection by default)
+#   resolve(p, state::S) → Result (identity selection by default)
 #   complete(p, selected_state) → Result{T, E}
 #   usage(p) → UsageNode
 #   helpentries(p, rt::OverlayContext) → Vector{HelpEntry}

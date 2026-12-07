@@ -109,13 +109,15 @@ The result can be:
 
 ### `resolve`
 
-Every parser supports `resolve(p, state)`. By default it returns `Resolved(state)`.
-A parser returns `Unresolved(diagnostic)` when no source supplied a state.
+Every parser supports `resolve(p, state)`. By default it returns `Ok(state)`.
+A parser returns `Err(diagnostic)` when no source supplied a state.
 An outer fallback can then select its own state. Without a fallback, the diagnostic becomes the error.
 Invalid input stays resolved, so a fallback cannot hide it.
 
 At a boundary that requires a value, call `resolve_and_complete(p, raw_state)`.
-For `Resolved(s)`, it calls `complete(p, s)`. For `Unresolved(diagnostic)`, it returns the diagnostic as an error without calling `complete`.
+For `Ok(s)`, it calls `complete(p, s)`. For `Err(diagnostic)`, it returns the diagnostic without calling `complete`.
+
+Static composition stores each outcome as `resolution_t(typeof(p))`. If a parser overrides `resolve`, its declared `Result` type must cover both payloads.
 
 ### `complete`
 

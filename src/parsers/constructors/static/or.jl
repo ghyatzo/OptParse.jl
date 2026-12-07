@@ -9,13 +9,21 @@ end
     union::U
 end
 
+@generated function _selected_branch_t(::Type{Ps}) where {Ps}
+    branches = [:(ResolvedOrBranch{$P, resolution_t($P)}) for P in fieldtypes(Ps)]
+    return :(SelectedOrBranch{Union{$(branches...)}})
+end
+
+resolution_t(::Type{<:ConstrOr{T, E, S, P}}) where {T, E, S, P} =
+    Result{_selected_branch_t(P), ConstrOrError}
+
 @generated function _resolve_static_branch(parsers::Ps, branch::OrBranchState{I}) where {Ps, I}
-    branches = [:(ResolvedOrBranch{$P, Base.promote_op(resolve, $P, $(state_t(P)))}) for P in fieldtypes(Ps)]
+    P = fieldtype(Ps, I)
     return quote
         parser = parsers[$I]
         child = resolve(parser, res_nextstate(branch.success))
-        selected = $(branches[I])(parser, child)
-        return Resolved(SelectedOrBranch{Union{$(branches...)}}(selected))
+        selected = ResolvedOrBranch{$P, resolution_t($P)}(parser, child)
+        return Ok(_selected_branch_t($Ps)(selected))
     end
 end
 

@@ -48,6 +48,21 @@ end
     @test val == String[]
 end
 
+if OptParse.juliac
+    @testset "repetition uses the declared child resolution type" begin
+        child = option("--name", str())
+        parser = many(child)
+        ctx = mkctx(["--name", "one"], child.initialState)
+        started = unwrap(parse(child, ctx))
+        states = [res_nextstate(started), child.initialState]
+
+        outcomes = unwrap(OptParse.resolve(parser, states))
+        @test eltype(outcomes) === Result{typeof(child.initialState), OptParse.ArgOptionError}
+        @test !is_error(outcomes[1])
+        @test is_error(outcomes[2])
+    end
+end
+
 @testset "should not count control-only consuming matches as repetitions" begin
     parser = many1(switch("-a"))
 

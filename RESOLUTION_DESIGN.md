@@ -2,8 +2,8 @@
 
 Parsing records what happened on the command line. Resolution selects a state. Completion runs on the outer parser and converts the selected state to a value or an error.
 
-- `Resolved(state)` makes the choice final. The state may represent invalid input. A fallback cannot discard it.
-- `Unresolved(diagnostic)` lets an enclosing parser supply a fallback. Without a fallback, the caller receives the diagnostic from the last unavailable source.
+- `Ok(state)` makes the choice final. The state may represent invalid input. A fallback cannot discard it.
+- `Err(diagnostic)` lets an enclosing parser supply a fallback. Without a fallback, the caller receives the diagnostic from the last unavailable source.
 
 For `option(...) |> fromenv("TESTENV") |> default(20)`, an explicit option wins, even when invalid. Otherwise, resolution reads `TESTENV` once. A set variable wins, including an empty string. Only an unset variable allows the literal default. Completion validates the selected environment string without printing it on error.
 
