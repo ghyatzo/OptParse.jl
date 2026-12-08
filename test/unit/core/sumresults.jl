@@ -35,6 +35,60 @@
         # completing an already-unset boundary is a no-op
         sentinel = typeof(ok).parameters[2]
         @test SR.Result{Int, sentinel}(ok) === ok
+        @test convert(typeof(ok), ok) === ok
+        @test typeof(err)(err) === err
+        @test convert(typeof(err), err) === err
+
+        @test convert(SR.Result{Any, Any}, ok) isa SR.Result{Any, Any}
+        @test convert(SR.Result{Any, Any}, err) isa SR.Result{Any, Any}
+        @test_throws MethodError convert(SR.Result{Int, String}, widened)
+        @test_throws MethodError SR.Result{Int, String}(widened)
+        @test_throws MethodError convert(OptParse.InnerResult{Int, String}, ok)
+    end
+
+    @testset "InnerResult completion and widening" begin
+        OP = OptParse
+        ctx = mkctx(["arg"], 1)
+        ok = OP.innerOk(ctx, 1; counts_as_match = false)
+        error = OP.MainError(OP.MAIN_UnexpectedToken, "arg")
+        err = OP.innerErr(error; consumed = 1)
+
+        R = OP.InnerResult{Union{Int, String}, OP.AbstractParseError}
+        for widen in (R, x -> convert(R, x))
+            widened_ok = widen(ok)
+            @test widened_ok isa R
+            success = SR.unwrap(widened_ok)
+            @test success.next isa Context{Union{Int, String}}
+            @test state(success.next) === 1
+            @test collect(success.consumed) == ["arg"]
+            @test !success.counts_as_match
+
+            widened_err = widen(err)
+            @test widened_err isa R
+            failure = SR.unwrap_error(widened_err)
+            @test failure.error === error
+            @test failure.consumed == 1
+        end
+
+        @test convert(typeof(ok), ok) === ok
+        @test convert(typeof(err), err) === err
+    end
+
+    @testset "Resolved" begin
+        parser = switch("-a")
+        resolution = OptParse.resolve(parser, parser.initialState)
+        R = OptParse.resolution_t(typeof(parser))
+        @test resolution isa OptParse.Resolved
+        @test SR.is_error(resolution)
+        @test convert(R, resolution) isa R
+
+        widened = convert(OptParse.Resolved{Any, String}, OptParse.Resolved'.Ok(1))
+        @test SR.unwrap(widened) === 1
+        @test_throws MethodError convert(SR.Result{Any, String}, widened)
+
+        completed = OptParse.finish_resolution(parser, resolution)
+        @test completed isa SR.Result
+        @test SR.unwrap_error(completed) === SR.unwrap_error(resolution)
     end
 
     @testset "Option" begin

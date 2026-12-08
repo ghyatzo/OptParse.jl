@@ -202,7 +202,7 @@ end
 
 function resolve(p::ConstrOr, st::OrState)
     selected = @cases st begin
-        NotMatched => return Err(ConstrOrError(OR_NoMatch, "", ""))
+        NotMatched => return Resolved'.Err(ConstrOrError(OR_NoMatch, "", ""))
         Selected(branch) => branch
     end
     return @static if juliac
@@ -215,7 +215,7 @@ end
 function _resolve_branch(p::ConstrOr, branch::OrBranchState{I}) where {I}
     parser = p.parsers[I]
     child = resolve(parser, res_nextstate(branch.success))
-    return Ok((parser, child))
+    return Resolved'.Ok((parser, child))
 end
 
 function complete(p::ConstrOr{T, E}, selected::Tuple) where {T, E}

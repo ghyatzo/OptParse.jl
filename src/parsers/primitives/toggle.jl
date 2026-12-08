@@ -109,12 +109,12 @@ function parse(p::ArgToggle{Bool, ArgToggleError, S}, ctx::Context{S}) where {S 
     return InnerResult{S, ArgToggleError}(innerOk(nextctx, 1))
 end
 
-resolution_t(::Type{P}) where {P <: ArgToggle} = Result{state_t(P), ArgToggleError}
+resolution_t(::Type{P}) where {P <: ArgToggle} = Resolved{state_t(P), ArgToggleError}
 
 function resolve(p::ArgToggle, st::ToggleState)
     @cases st begin
-        NotMatched => Err(ArgToggleError(TOGGLE_Missing, "", _names_detail([p.positive, p.negative])))
-        Matched(_) => Ok(st)
+        NotMatched => Resolved'.Err(ArgToggleError(TOGGLE_Missing, "", _names_detail([p.positive, p.negative])))
+        Matched(_) => Resolved'.Ok(st)
     end
 end
 

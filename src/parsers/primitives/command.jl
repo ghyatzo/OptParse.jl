@@ -126,19 +126,19 @@ end
 end
 
 resolution_t(::Type{<:ArgCommand{T, E, S, P}}) where {T, E, S, P} =
-    Result{resolution_t(P), ArgCommandError}
+    Resolved{resolution_t(P), ArgCommandError}
 
 function resolve(p::ArgCommand, st::CommandState)
     childstate = @cases st begin
-        NotMatched => return Err(ArgCommandError(COMMAND_NotMatched, "", p.names[1]))
+        NotMatched => return Resolved'.Err(ArgCommandError(COMMAND_NotMatched, "", p.names[1]))
         MatchedEmpty => p.parser.initialState
         Matched(s) => s
     end
     child = resolve(p.parser, childstate)
     return @static if juliac
-        Ok(convert(resolution_t(typeof(p.parser)), child))
+        Resolved'.Ok(convert(resolution_t(typeof(p.parser)), child))
     else
-        Ok(child)
+        Resolved'.Ok(child)
     end
 end
 

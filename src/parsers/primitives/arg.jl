@@ -126,13 +126,13 @@ function parse(
 
 end
 
-resolution_t(::Type{P}) where {P <: ArgArgument} = Result{state_t(P), ArgArgumentError}
+resolution_t(::Type{P}) where {P <: ArgArgument} = Resolved{state_t(P), ArgArgumentError}
 
 function resolve(p::ArgArgument, st)
     return @cases st begin
-        NotMatched => Err(ArgArgumentError(ARGUMENT_TooFew, "", metavar(p.valparser)))
-        Matched(_) => Ok(st)
-        Invalid(_) => Ok(st)
+        NotMatched => Resolved'.Err(ArgArgumentError(ARGUMENT_TooFew, "", metavar(p.valparser)))
+        Matched(_) => Resolved'.Ok(st)
+        Invalid(_) => Resolved'.Ok(st)
     end
 end
 

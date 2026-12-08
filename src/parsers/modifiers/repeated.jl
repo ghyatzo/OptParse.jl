@@ -140,18 +140,18 @@ end
 end
 
 resolution_t(::Type{<:ModMultiple{T, E, S, P}}) where {T, E, S, P} =
-    Result{Vector{resolution_t(P)}, ModMultipleError}
+    Resolved{Vector{resolution_t(P)}, ModMultipleError}
 
 function resolve(p::ModMultiple, st::MultipleState)
-    isempty(st) && p.min > 0 && return Err(ModMultipleError(MULTIPLE_TooFew, p.min, 0))
+    isempty(st) && p.min > 0 && return Resolved'.Err(ModMultipleError(MULTIPLE_TooFew, p.min, 0))
     parser = p.parser
     resolve_child = s -> resolve(parser, s)
     @static if juliac
         # Keep the vector type independent of which resolutions occur at runtime.
         R = resolution_t(typeof(parser))
-        return Ok(map!(resolve_child, Vector{R}(undef, length(st)), st))
+        return Resolved'.Ok(map!(resolve_child, Vector{R}(undef, length(st)), st))
     else
-        return Ok(map(resolve_child, st))
+        return Resolved'.Ok(map(resolve_child, st))
     end
 end
 

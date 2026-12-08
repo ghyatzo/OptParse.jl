@@ -81,7 +81,7 @@ struct EnvironmentInput
 end
 
 resolution_t(::Type{<:ModFromEnv{T, E, S, P}}) where {T, E, S, P} =
-    Result{Union{state_t(P), EnvironmentInput}, ModFromEnvError}
+    Resolved{Union{state_t(P), EnvironmentInput}, ModFromEnvError}
 
 function resolve(p::ModFromEnv, st::FromEnvState)
     childstate = @cases st begin

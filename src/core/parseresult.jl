@@ -21,22 +21,14 @@ Base.convert(::Type{InnerFailure{E}}, x::InnerFailure{E2}) where {E, E2 <: E} =
     InnerFailure{E}(x.consumed, x.error)
 
 
-@sum_type InnerResult{S, E} begin
+@sum_type InnerResult{S, E} <: SumResults.AbstractResult{S, E} begin
     innerOk{S}(::InnerSuccess{S})
     innerErr{E}(::InnerFailure{E})
 end
 
-InnerResult{T, Uninit}(x::InnerResult{T, Uninit}) where {T} = x
+InnerResult{S, E}(x::InnerResult) where {S, E} = convert(InnerResult{S, E}, x)
+InnerResult{S, Uninit}(x::InnerResult{S, Uninit}) where {S} = x
 InnerResult{Uninit, E}(x::InnerResult{Uninit, E}) where {E} = x
-Base.convert(::Type{InnerResult{T, Uninit}}, x::InnerResult{T, Uninit}) where {T} = x
-Base.convert(::Type{InnerResult{Uninit, E}}, x::InnerResult{Uninit, E}) where {E} = x
-
-function InnerResult{S, E}(res::InnerResult) where {S, E}
-    @cases res begin
-        innerOk(x) => return InnerResult{S, E}'.innerOk(convert(InnerSuccess{S}, x))
-        innerErr(x) => return InnerResult{S, E}'.innerErr(convert(InnerFailure{E}, x))
-    end
-end
 
 innerOk(nextctx::Context{S}, cons::Consumed; counts_as_match = true) where {S} =
     innerOk{S}(InnerSuccess(cons, nextctx, counts_as_match))

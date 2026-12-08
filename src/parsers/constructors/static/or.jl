@@ -15,7 +15,7 @@ end
 end
 
 resolution_t(::Type{<:ConstrOr{T, E, S, P}}) where {T, E, S, P} =
-    Result{_selected_branch_t(P), ConstrOrError}
+    Resolved{_selected_branch_t(P), ConstrOrError}
 
 @generated function _resolve_static_branch(parsers::Ps, branch::OrBranchState{I}) where {Ps, I}
     P = fieldtype(Ps, I)
@@ -23,7 +23,7 @@ resolution_t(::Type{<:ConstrOr{T, E, S, P}}) where {T, E, S, P} =
         parser = parsers[$I]
         child = resolve(parser, res_nextstate(branch.success))
         selected = ResolvedOrBranch{$P, resolution_t($P)}(parser, child)
-        return Ok(_selected_branch_t($Ps)(selected))
+        return Resolved'.Ok(_selected_branch_t($Ps)(selected))
     end
 end
 

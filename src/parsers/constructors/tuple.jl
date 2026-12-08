@@ -83,7 +83,7 @@ end
 
 @static if juliac
     resolution_t(::Type{<:ConstrTuple{T, E, S, P}}) where {T, E, S, P} =
-        Result{_resolved_fields_t(P), E}
+        Resolved{_resolved_fields_t(P), E}
 end
 
 

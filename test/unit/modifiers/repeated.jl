@@ -57,7 +57,7 @@ if OptParse.juliac
         states = [res_nextstate(started), child.initialState]
 
         outcomes = unwrap(OptParse.resolve(parser, states))
-        @test eltype(outcomes) === Result{typeof(child.initialState), OptParse.ArgOptionError}
+        @test eltype(outcomes) === OptParse.Resolved{typeof(child.initialState), OptParse.ArgOptionError}
         @test !is_error(outcomes[1])
         @test is_error(outcomes[2])
     end

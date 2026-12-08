@@ -1,19 +1,43 @@
+@sum_type Resolved{S, D} <: SumResults.AbstractResult{S, D} :hidden begin
+    Ok{S}(::S)
+    Err{D}(::D)
+end
+
+SumResults.is_error(r::Resolved) = @cases r begin
+    Ok => false
+    Err => true
+end
+
+function SumResults.unwrap(r::Resolved{S, D})::S where {S, D}
+    @cases r begin
+        Ok(state) => state
+        Err => throw(ArgumentError("unwrap called on an Err resolution"))
+    end
+end
+
+function SumResults.unwrap_error(r::Resolved{S, D})::D where {S, D}
+    @cases r begin
+        Ok => throw(ArgumentError("unwrap_error called on an Ok resolution"))
+        Err(diagnostic) => diagnostic
+    end
+end
+
 """
     resolve(parser, state)
 
 Select the state for completion. The default method keeps the supplied state.
-Return `Err(diagnostic)` only when an outer parser may supply a fallback.
+Return `Resolved'.Err(diagnostic)` only when an outer parser can supply a fallback.
 Invalid input is resolved: completion must report its error.
 """
-resolve(::AbstractParser, st) = Ok(st)
+resolve(::AbstractParser, st) = Resolved'.Ok(st)
 
-# Static composition stores each outcome in this declared Result type.
-resolution_t(::Type{P}) where {P <: AbstractParser} = Result{state_t(P), SumTypes.Uninit}
-resolved_state_t(::Type{Result{S, D}}) where {S, D} = S
+# Static composition stores each outcome in this declared Resolved type.
+resolution_t(::Type{P}) where {P <: AbstractParser} = Resolved{state_t(P), SumTypes.Uninit}
+resolved_state_t(::Type{Resolved{S, D}}) where {S, D} = S
 
 @inline resolve_and_complete(p, st) = finish_resolution(p, resolve(p, st))
 
-@inline function finish_resolution(p::AbstractParser{T, E}, r) where {T, E}
+@inline function finish_resolution(p::AbstractParser{T, E}, r::Resolved) where {T, E}
     is_error(r) && return Result{T, E}'.Err(unwrap_error(r))
     return complete(p, unwrap(r))::Result{T, E}
 end
@@ -33,7 +57,7 @@ end
         n = fieldcount(P)
         slots = [gensym(:field) for _ in 1:n]
         fields_type = :(_resolved_fields_t($P))
-        result_type = :(Result{$fields_type, $E})
+        result_type = :(Resolved{$fields_type, $E})
         payload = :($fields_type(($(slots...),)))
 
         body = Expr(:block)
@@ -52,9 +76,9 @@ else
     function resolve_fields(parsers, state, ::Type)
         fields = map(resolve, parsers, state)
         if !isempty(fields) && all(is_error, fields)
-            return Err(unwrap_error(first(fields)))
+            return Resolved'.Err(unwrap_error(first(fields)))
         end
-        return Ok(fields)
+        return Resolved'.Ok(fields)
     end
 end
 
@@ -81,7 +105,7 @@ descend_child(ctx::OverlayContext) =
 #
 # AbstractParser subtypes must implement:
 #   parse(p, ctx::Context{S}) → InnerResult{S}
-#   resolve(p, state::S) → Result (identity selection by default)
+#   resolve(p, state::S) → Resolved (identity selection by default)
 #   complete(p, selected_state) → Result{T, E}
 #   usage(p) → UsageNode
 #   helpentries(p, rt::OverlayContext) → Vector{HelpEntry}
