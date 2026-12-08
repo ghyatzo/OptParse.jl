@@ -8,7 +8,8 @@ using OptParse
     host = default(option("-H", "--host", str("HOST")), "127.0.0.1")
 
     "Port number"
-    port = default(option("-p", "--port", integer("PORT"; min = 1, max = 65535)), 8080)
+    port = option("-p", "--port", integer("PORT"; min = 1, max = 65535)) |>
+        fromenv("OPTPARSE_TEST_PORT") |> default(8080)
 
     "Enable verbose logging"
     verbose = flag("-v", "--verbose")
