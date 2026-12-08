@@ -98,11 +98,9 @@ end
 """
     @?(expr)
 
-Evaluate `expr`, which must return a [`AbstractResult`](@ref). Return the unwrapped
-success value, or `return` the error from the enclosing function.
-
-The enclosing function must have a `::AbstractResult` return annotation (or another
-typed boundary), which widens the propagated error to its declared error type.
+Evaluate `expr` and unwrap a successful [`Result`](@ref). On error, return the
+original result from the enclosing function. Use a `Result` return annotation
+with type parameters that can accept the propagated result.
 """
 macro var"?"(expr)
     return quote

@@ -29,7 +29,9 @@ Value parsers convert individual string tokens. Use them inside `option` or
 - [`integer`](@ref), [`i32`](@ref), and related constructors parse integers with optional bounds.
 - [`flt`](@ref), [`flt32`](@ref), and [`flt64`](@ref) parse floating-point numbers.
 - [`choice`](@ref) restricts input to listed strings or enum values.
-- [`uuid`](@ref) and [`path`](@ref) parse UUIDs and filesystem paths.
+- [`uuid`](@ref) parses UUIDs.
+- [`path`](@ref) accepts non-empty paths. Use [`file`](@ref) or [`directory`](@ref) to require an existing file or directory.
+- [`list`](@ref) parses one delimited token into a fixed-length tuple. [`pair`](@ref) parses one delimited token into a `Pair`.
 - [`isodate`](@ref), [`isodatetime`](@ref), and [`dateformat`](@ref) parse dates and times.
 
 Names such as `"FILE"` and `"PORT"` are placeholders in usage and help output.
@@ -54,7 +56,8 @@ Modifiers wrap a field parser:
 
 | Modifier | Behavior |
 |----------|----------|
-| `default(p, value)` | Returns `value` when `p` does not match. |
+| `default(p, value)` | Returns `value` when `p` reports that input is absent. |
+| `fromenv(p, name)` | Uses environment variable `name` when the option or argument is absent. |
 | `optional(p)` | Equivalent to `default(p, nothing)`. |
 | `many(p)` | Returns a vector of zero or more matches. |
 | `many1(p)` | Requires at least one match. |
@@ -78,10 +81,33 @@ julia> (inputs.output, inputs.files, length(inputs.verbosity))
 Use `many(switch("-v"))` for repeated verbosity flags. Each matched flag
 contributes one element, so `length` gives the verbosity level.
 
+### Environment variable fallbacks
+
+Use [`fromenv`](@ref) with an option or positional argument. The command line
+has precedence over the environment variable. An outer [`default`](@ref) supplies
+a value if both sources are absent. Invalid input is an error, not a reason to
+try the next source.
+
+```jldoctest
+julia> using OptParse
+
+julia> port = option("--port", integer()) |> fromenv("DEMO_PORT") |> default(8080);
+
+julia> withenv("DEMO_PORT" => "9000") do
+           (optparse(port, ["--port", "7000"]), optparse(port, String[]))
+       end
+(7000, 9000)
+
+julia> withenv("DEMO_PORT" => nothing) do
+           optparse(port, String[])
+       end
+8080
+```
+
 ## Typed subcommands
 
-[`lift`](@ref) retrieves the parser associated with an `@parser` type.
-Wrap that parser in [`command`](@ref) and combine commands with [`or`](@ref).
+Pass an `@parser` type directly to [`command`](@ref). Combine commands with
+[`or`](@ref). Use [`lift`](@ref) when you need the parser object itself.
 
 ```jldoctest typed-commands
 julia> using OptParse
@@ -97,8 +123,8 @@ julia> @parser struct Add
        end;
 
 julia> cli = or(
-           command("greet", lift(Greet)),
-           command("add", lift(Add)),
+           command("greet", Greet),
+           command("add", Add),
        );
 
 julia> greet = optparse(cli, ["greet", "Ada"]);
@@ -155,7 +181,7 @@ julia> greet_body = lift(Greet) |> help(;
 
 julia> greet_command = command("greet", greet_body) |> help("Greet someone");
 
-julia> described_cli = or(greet_command, command("add", lift(Add)));
+julia> described_cli = or(greet_command, command("add", Add));
 
 julia> occursin("Greet someone", generate_help(described_cli, String[]))
 true

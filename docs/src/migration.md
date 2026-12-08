@@ -1,9 +1,7 @@
 # Migration Guide
 
-This page collects public API renames that are easy to miss when upgrading
-OptParse code. OptParse is still experimental, so this guide focuses on
-mechanical source changes rather than long compatibility notes. Each section is
-named after the version line that introduced the breaking changes.
+This guide lists breaking API and behavior changes by version. It shows what to
+change in your code when you upgrade OptParse.
 
 ## 0.5.x
 
@@ -33,13 +31,16 @@ output = option("-o", path("OUTPUT"))
 workdir = option("-C", directory("DIR"))
 ```
 
-### `optparse` and `runparse` no longer return `nothing` on failure or help request
-[`optparse`](@ref) and [`runparse`](@ref) no longer return `nothing` on parse failure or an explicit help request. Instead they now return an `OptParse.Status` enum with two values:
-- `ParseFailure=2`
-- `HelpShown=0`
+### `optparse` and `runparse` return status codes
 
-This allows a caller to differentiate between the two. The two variants have an integer value that
-corresponds to the correct return code for a CLI.
+[`optparse`](@ref) and [`runparse`](@ref) return `OptParse.ParseFailed` on a parse
+error. `runparse` returns `OptParse.HelpShown` after it prints help. Both values
+have type `OptParse.Status`. Use `Int(status)` for the CLI exit code: `2` for a
+parse error and `0` for help.
+
+Replace `isnothing(result)` checks for failure or help with `result isa OptParse.Status`.
+A successful parser can still return `nothing`. The result API of
+[`tryoptparse`](@ref) does not change.
 
 Before:
 ```julia
@@ -62,6 +63,42 @@ function @main(ARGS)
     return 0
 end
 ```
+
+### Case-insensitive `choice` returns the listed spelling
+
+[`choice`](@ref) still matches strings without regard to case by default.
+It now returns the spelling in the choice list instead of an uppercase string.
+For example, `choice("MODE", ["debug", "release"])("DEBUG")` returns a successful
+result with `"debug"` instead of `"DEBUG"`.
+
+Update comparisons to use the listed spelling. To keep uppercase results, list
+uppercase choices. Enum choices still return enum values.
+
+### Custom parsers resolve state before completion
+
+OptParse now runs `parse`, then `resolve`, then `complete`. The default
+`resolve` method passes the state through, so a custom parser can keep its
+existing `complete(p, state)` method unless it changes how resolution works.
+
+If your code calls `OptParse.complete(p, raw_state)` directly, use
+`OptParse.resolve_and_complete(p, raw_state)` instead. This also applies to
+custom wrappers that complete a child from its raw state. If you override
+`resolve`, declare its outcome type with `resolution_t` for static composition.
+See [the runtime model](development/runtime.md#resolve) for the contract.
+
+[`default`](@ref) and [`optional`](@ref) now use their fallback only when the
+child reports that input is absent during resolution. If a custom parser must
+support a fallback, report absence from `resolve`. Leave invalid input for
+`complete` to report as an error.
+
+### `SumResults.@?` propagates the original error result
+
+`SumResults.@?` now returns the original error result instead of wrapping its
+payload in a new `Err`. Its return boundary must accept the same result family
+and allow both type parameters to widen. If the enclosing function returns an
+unrelated success type, handle the error explicitly and construct the result
+for that function. The same-family conversion rule also applies to direct
+`convert` calls: each type parameter can widen or replace `Uninit`.
 
 ## 0.4.x
 
