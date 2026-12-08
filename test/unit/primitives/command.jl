@@ -54,6 +54,19 @@ end
     @test val.id == "item123"
 end
 
+@parser struct LiftedCommandOptions
+    id = arg(str())
+end
+
+@testset "Command with a lifted parser type" begin
+    @test optparse(command("show", LiftedCommandOptions), ["show", "item123"]) ==
+        LiftedCommandOptions("item123")
+    @test optparse(command("show", "sh", LiftedCommandOptions), ["sh", "item123"]) ==
+        LiftedCommandOptions("item123")
+    @test optparse(command(("show", "sh", "s"), LiftedCommandOptions), ["s", "item123"]) ==
+        LiftedCommandOptions("item123")
+end
+
 @testset "should fail when wrong subcommand is provided" begin
     showParser = command(
         "show",

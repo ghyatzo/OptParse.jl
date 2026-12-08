@@ -1260,6 +1260,7 @@ arg() = (valp::AbstractValueParser) -> arg(valp)
 """
     command(name::String, p::AbstractParser)
     command(name::String, alias::String, p::AbstractParser)
+    command(names::Tuple{Vararg{String}}, p::AbstractParser)
 
 Primitive parser that matches a subcommand and its associated arguments.
 
@@ -1270,6 +1271,9 @@ the primary way to implement subcommands in CLI applications.
 # Arguments
 - `name::String`: The command name to match
 - `p::AbstractParser`: The parser to use for arguments following the command
+
+All three forms also accept an [`AbstractLiftedParser`](@ref) subtype in place of `p`.
+For example, `command("show", ShowOptions)` uses [`lift(ShowOptions)`](@ref lift).
 
 # Returns
 A parser that matches the command name and then parses the remaining arguments
@@ -1334,6 +1338,10 @@ function command end
 command(names::Tuple{Vararg{String}}, p::AbstractParser) = ArgCommand(names, p)
 command(name::String, p::AbstractParser) = ArgCommand((name,), p)
 command(name::String, alias::String, p::AbstractParser) = ArgCommand((name, alias), p)
+
+command(names::Tuple{Vararg{String}}, T::Type{<:AbstractLiftedParser}) = command(names, lift(T))
+command(name::String, T::Type{<:AbstractLiftedParser}) = command((name,), T)
+command(name::String, alias::String, T::Type{<:AbstractLiftedParser}) = command((name, alias), T)
 
 ## helpcommand
 
