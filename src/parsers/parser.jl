@@ -901,10 +901,10 @@ julia> result
 julia> # With constraints
        level = option("-l", "--level", choice(["debug", "info", "warn"]));
 
-julia> result = optparse(level, ["-l", "debug"]);
+julia> result = optparse(level, ["-l", "DEBUG"]);
 
 julia> result
-"DEBUG"
+"debug"
 
 julia> @enum Mode begin
            Debug
