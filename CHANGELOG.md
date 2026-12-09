@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.5.0](https://github.com/ghyatzo/OptParse.jl/compare/v0.4.3...v0.5.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* adds a new step between parsing and completion. called resolution. and its first user a `fromenv` modifier.
+* #24, optparse and runparse now return a checkable status instead of nothing in case of parse failure or help request
+* improve the `path` value parser, with specialized `file` and `directory` versions.
+
+### Features
+
+* [#19](https://github.com/ghyatzo/OptParse.jl/issues/19) Introduce a `list` value parser. ([8435f83](https://github.com/ghyatzo/OptParse.jl/commit/8435f83e8bfcf02d5458c0f891ad402fbe85dc9c))
+* adds a new step between parsing and completion. called resolution. and its first user a `fromenv` modifier. ([de97c1c](https://github.com/ghyatzo/OptParse.jl/commit/de97c1cf4692702c9b87a690b81985791bd51ab7))
+* adds a pair parser ([c676861](https://github.com/ghyatzo/OptParse.jl/commit/c6768615937e6845f6f8bda2f50f9b3cb4888cfa))
+* command accepts direct lifted parsers ([947ec91](https://github.com/ghyatzo/OptParse.jl/commit/947ec916af7fa9c67ff8deb659943debbe7327c9))
+* improve the `path` value parser, with specialized `file` and `directory` versions. ([f1fb97c](https://github.com/ghyatzo/OptParse.jl/commit/f1fb97cd07d88889e059f73e1d1360ec6258b91b))
+* **SumResults:** adds a `or_else` helper. ([7a49488](https://github.com/ghyatzo/OptParse.jl/commit/7a49488420c63b19f947e6d5d1bd7c102d676192))
+
+
+### Bug Fixes
+
+* , [#28](https://github.com/ghyatzo/OptParse.jl/issues/28), Omit required labels from command help ([3068080](https://github.com/ghyatzo/OptParse.jl/commit/30680804239cf7625d7d3abaadb500638c67ade2))
+* [#22](https://github.com/ghyatzo/OptParse.jl/issues/22), Show option scopes in nested command usage ([f24d83d](https://github.com/ghyatzo/OptParse.jl/commit/f24d83d9f8cb950352569e08de3c44a7c75d97f9))
+* [#24](https://github.com/ghyatzo/OptParse.jl/issues/24), optparse and runparse now return a checkable status instead of nothing in case of parse failure or help request ([7a10ac2](https://github.com/ghyatzo/OptParse.jl/commit/7a10ac29618a3f614cc91522685f3b82149d1e69))
+* [#27](https://github.com/ghyatzo/OptParse.jl/issues/27), preserve exact casing on choice inputs ([aec9dab](https://github.com/ghyatzo/OptParse.jl/commit/aec9dabe009bd273c6ec420caa92e75f54d15e21))
+* have value parsers accept AbstractStrings ([c9b7881](https://github.com/ghyatzo/OptParse.jl/commit/c9b78819b1737b8b5dacf343ecf2edbb807f5ca2))
+* lists retain their subparsers metavariable if a metavar is not passed directly. ([1c21dd9](https://github.com/ghyatzo/OptParse.jl/commit/1c21dd92f404ba65e153ba75ceeffacf0bdd1a8f))
+
+
+### Refactors
+
+* assert the unreachable not just print it. ([9dcc534](https://github.com/ghyatzo/OptParse.jl/commit/9dcc5342ff31d6ed7dd8146fbec9b8b945f96053))
+* Generalizes SumResults to have a generic result interface with shared widening rules. ([3bc9b89](https://github.com/ghyatzo/OptParse.jl/commit/3bc9b893d204a5e102deda1a41770b0c876020fb))
+* reuse sumresult constructs for resolution ([fb36b28](https://github.com/ghyatzo/OptParse.jl/commit/fb36b2879d9081fea7ac196defd70fe5d36e5378))
+
+
+### Documentation
+
+* fix doctests ([4b0f9f9](https://github.com/ghyatzo/OptParse.jl/commit/4b0f9f9c2bee100a72cb4e815d6fe0c5d4745753))
+* update docs ([cca7535](https://github.com/ghyatzo/OptParse.jl/commit/cca7535c8fe488b19c20ac2c72a77ff57ae5eaaa))
+
 ## [0.4.3](https://github.com/ghyatzo/OptParse.jl/compare/v0.4.2...v0.4.3) (2026-10-15)
 
 
