@@ -63,14 +63,13 @@ end
 
 struct IdentifierVal{T} <: AbstractValueParser{T, IdentifierValError}
 	metavar::String
-	identifier::Type{T}
 
-	IdentifierVal(::Type{T}; metavar = "IDENT") where {T <: AbstractIdentifier} = new{T}(metavar, T)
+	IdentifierVal(::Type{T}; metavar = "IDENT") where {T <: AbstractIdentifier} = new{T}(metavar)
 end
 
-(id::IdentifierVal{T})(input::String) where {T} = let
+(::IdentifierVal{T})(input::String) where {T} = let
 	maybeid = try
-		parse(id.identifier, input)
+		parse(T, input)
 	catch e
 
 		if e isa FastIdentifiers.MalformedIdentifier{T, String}
