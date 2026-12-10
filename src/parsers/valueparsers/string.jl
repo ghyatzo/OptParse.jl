@@ -36,5 +36,5 @@ end
             StringValError(STRING_IsEmpty, "", "")
         )
     end
-    return Result{String, StringValError}'.Ok(String(input))
+    return Result{String, StringValError}'.Ok(strip(String(input)))
 end
