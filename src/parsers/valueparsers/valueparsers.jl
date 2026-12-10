@@ -350,12 +350,14 @@ uuid(metavar::AbstractString; kw...) = UUIDVal{UUID}(; metavar = String(metavar)
 
 Filesystem path value parser.
 
-Accepts a non-empty filesystem path without requiring that it already exists on disk,
-and can optionally require the path to be absolute. Use [`file`](@ref) or
-[`directory`](@ref) when the path must already exist as a file or directory.
+Returns the nonempty input unchanged unless `base` is set and the input is relative.
+The path does not need to exist. Use [`file`](@ref) or [`directory`](@ref) to require
+an existing file or directory.
 
 # Keywords
-- `absolute::Bool = false`: require an absolute path
+- `absolute::Bool = false`: require that `isabspath` accepts the original input
+- `base = nothing`: join relative input to this absolute base directory with `joinpath`.
+  This does not restrict paths to the base directory.
 - `metavar::String = "PATH"`: placeholder used in usage/help output
 
 # Examples
@@ -381,11 +383,12 @@ path(metavar::AbstractString; kw...) = PathVal{String}(; metavar = String(metava
 
 Existing file value parser.
 
-Validates that the provided path exists on disk and is a regular file, and can
-optionally require the path to be absolute.
+Checks that the returned path names a regular file. See [`path`](@ref) for
+the rules for relative input.
 
 # Keywords
-- `absolute::Bool = false`: require an absolute path
+- `absolute::Bool = false`: require that `isabspath` accepts the original input
+- `base = nothing`: join relative input to this absolute base directory with `joinpath`
 - `metavar::String = "FILE"`: placeholder used in usage/help output
 
 # Examples
@@ -412,11 +415,12 @@ file(metavar::AbstractString; kw...) =
 
 Existing directory value parser.
 
-Validates that the provided path exists on disk and is a directory, and can
-optionally require the path to be absolute.
+Checks that the returned path names a directory. See [`path`](@ref) for
+the rules for relative input.
 
 # Keywords
-- `absolute::Bool = false`: require an absolute path
+- `absolute::Bool = false`: require that `isabspath` accepts the original input
+- `base = nothing`: join relative input to this absolute base directory with `joinpath`
 - `metavar::String = "DIR"`: placeholder used in usage/help output
 
 # Examples

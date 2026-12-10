@@ -33,19 +33,31 @@ function render_error(io::IO, err::PathValError)
     end
 end
 
-@kwdef struct PathVal{T} <: AbstractValueParser{T, PathValError}
-    metavar::String = "PATH"
-    kind::PathKind = PATH_Any
-    absolute::Bool = false
+struct PathVal{T} <: AbstractValueParser{T, PathValError}
+    metavar::String
+    kind::PathKind
+    absolute::Bool
+    base::Union{Nothing, String}
+
+    function PathVal{T}(; metavar = "PATH", kind = PATH_Any, absolute = false, base = nothing) where {T}
+        if base !== nothing && !isabspath(base)
+            throw(ArgumentError("Path base must be absolute"))
+        end
+        return new{T}(metavar, kind, absolute, base)
+    end
 end
 
-
-(p::PathVal{T})(rawinput::AbstractString) where {T} = let
-    input = strip(rawinput)
+function (p::PathVal{T})(input::AbstractString) where {T}
     isempty(input) && return Result{T, PathValError}'.Err(PathValError(PATH_Empty, ""))
 
-    if p.absolute && !isabspath(input)
-        return Result{T, PathValError}'.Err(PathValError(PATH_NotAbsolute, String(input)))
+    if !isabspath(input)
+        if p.absolute
+            return Result{T, PathValError}'.Err(PathValError(PATH_NotAbsolute, String(input)))
+        end
+        base = p.base
+        if base !== nothing
+            input = joinpath(base, input)
+        end
     end
 
     if p.kind == PATH_File
@@ -56,5 +68,5 @@ end
         !isdir(input) && return Result{T, PathValError}'.Err(PathValError(PATH_NotDirectory, String(input)))
     end
 
-    return Result{T, PathValError}'.Ok(String(abspath(expanduser(input))))
+    return Result{T, PathValError}'.Ok(String(input))
 end
