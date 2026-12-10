@@ -40,7 +40,8 @@ end
 end
 
 
-(p::PathVal{T})(input::AbstractString) where {T} = let
+(p::PathVal{T})(rawinput::AbstractString) where {T} = let
+    input = strip(rawinput)
     isempty(input) && return Result{T, PathValError}'.Err(PathValError(PATH_Empty, ""))
 
     if p.absolute && !isabspath(input)
@@ -55,5 +56,5 @@ end
         !isdir(input) && return Result{T, PathValError}'.Err(PathValError(PATH_NotDirectory, String(input)))
     end
 
-    return Result{T, PathValError}'.Ok(String(input))
+    return Result{T, PathValError}'.Ok(String(abspath(expanduser(input))))
 end
