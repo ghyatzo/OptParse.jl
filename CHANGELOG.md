@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.1](https://github.com/ghyatzo/OptParse.jl/compare/v0.5.0...v0.5.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* adds `base` keyword to paths to specify a fixed root for relative paths ([43c21b6](https://github.com/ghyatzo/OptParse.jl/commit/43c21b6ff83a7ac468f727bc97f9390b363819f7))
+* automatically strip strings from String valueparser ([0cd48d6](https://github.com/ghyatzo/OptParse.jl/commit/0cd48d6b536412a626d5ffdd8909e4cf430537ce))
+* paths strip the input and return absolute paths with abspath and expanduser ([bd6e933](https://github.com/ghyatzo/OptParse.jl/commit/bd6e933a42fcc03617b87a68d17d4db17345d241))
+* trimming inference on 1.14 for fastidenfier Ext ([e8eea11](https://github.com/ghyatzo/OptParse.jl/commit/e8eea118ea90898ccf91fc0ac09ff87e22b2e306))
+
+
+### Documentation
+
+* fix compat bound ([3a4220c](https://github.com/ghyatzo/OptParse.jl/commit/3a4220ca9f6d6e5e8af6f283abbf144a59a057e7))
+
 ## [0.5.0](https://github.com/ghyatzo/OptParse.jl/compare/v0.4.3...v0.5.0) (2026-12-09)
 
 
